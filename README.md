@@ -65,3 +65,10 @@ MIT
 - `QWEN_DIR`（模型仓库目录，默认 `/root/autodl-tmp/qwen38-27b-rtx3090`）
 - conda 激活行
 - 日志路径
+  
+## 关于 engine7
+这套部署跑在我们的 AI 助手框架 engine7 上——飞书/Discord/微信/桌面多通道，200K 上下文给了它读整个项目历史的能力。上面每个数字都是真实生产负载测出来的，不是跑分。 
+
+```bash
+安装 npm install -g engine7@latest , 配置 engine7 init ， 启动 engine7 start
+```
