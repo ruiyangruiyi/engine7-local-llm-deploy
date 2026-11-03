@@ -66,9 +66,17 @@ MIT
 - conda 激活行
 - 日志路径
   
-## 关于 engine7
-这套部署跑在我们的 AI 助手框架 engine7 上——飞书/Discord/微信/桌面多通道，200K 上下文给了它读整个项目历史的能力。上面每个数字都是真实生产负载测出来的，不是跑分。 
+## 关于 Engine7 · 栖
+
+这套部署用于我们的 AI 助理引擎 Engine7。它把长期记忆、任务执行和多渠道沟通放在一起，让模型成为记得你、能办事、长期在线的 AI 伙伴。
+
+- **[了解 Engine7：完整产品介绍 →](https://www.twinsun.top/intro/)**
+- **[下载安装：开始使用你的 AI 伙伴 →](https://www.twinsun.top/download/)**
+
+也可以通过 npm 自托管（Node.js 22+）：
 
 ```bash
-安装 npm install -g engine7@latest , 配置 engine7 init ， 启动 engine7 start
+npm install -g engine7@latest
+engine7 init
+engine7 start
 ```
