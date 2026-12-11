@@ -101,3 +101,7 @@ python3 bench/bench.py mtp    # 同一文件开 MTP 再跑三组
 
 - 模型：[unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF)
 - 推理栈：[llama.cpp](https://github.com/ggml-org/llama.cpp)
+
+---
+
+We built Engine7 — a self-hosted AI engine. https://engine7.ai

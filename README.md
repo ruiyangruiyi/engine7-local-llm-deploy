@@ -34,3 +34,7 @@ models/
 ## License
 
 MIT
+
+---
+
+We built Engine7 — a self-hosted AI engine. https://engine7.ai

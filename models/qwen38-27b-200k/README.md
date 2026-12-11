@@ -22,6 +22,44 @@ bash scripts/start_qwen.sh
 
 完整参数说明见 [docs/deployment-notes.md](docs/deployment-notes.md)。
 
+## 复现步骤（从零到 200K）
+
+```bash
+# 1) 环境：一张 RTX 4090 24G，CUDA 12.x，conda env vllm27（Python 3.12）
+conda create -n vllm27 python=3.12 -y && conda activate vllm27
+
+# 2) vLLM 0.27.1 + 补丁（补丁是这个方案的核心，不打补丁跑不到 200K）
+pip install vllm==0.27.1
+bash patches/install.sh          # 逐个 apply，见 patches/README.md
+python3 patches/_check_applied.py   # 自检，必须全绿
+
+# 3) 模型：Qwen3.8-27B W4A16-AutoRound，按 scripts/start_qwen.sh 里的 QWEN_DIR 放好
+#    注意 requantize 修复（见 deployment-notes「三级跳」）
+
+# 4) 起服务
+CTX=huge SPEC=dflash2 DFLASH_MAX_LEN=200000 \
+KV_MEM=4500000000 PREFIX_CACHE=1 \
+bash scripts/start_qwen.sh
+
+# 5) 验证（用 curl，不要用 pgrep）
+curl -s localhost:8000/v1/models
+curl -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"qwen","messages":[{"role":"user","content":"你好"}],"max_tokens":64}'
+```
+
+## 参数命门
+
+| 参数 | 值 | 为什么 |
+|---|---|---|
+| `CTX` | `huge` | 启用 200K 池配置（对应 245760 池容量） |
+| `SPEC` | `dflash2` | 投机解码，接受率 65%，没有它长文生成慢一倍 |
+| `DFLASH_MAX_LEN` | `200000` | 草稿链最长长度，和上下文对齐 |
+| `KV_MEM` | `4500000000` | KV 池**硬 pin**，降 GPU_UTIL 它也不会降——OOM 时先看这个 |
+| `PREFIX_CACHE` | `1` | turn-2 16s→0.6s 的来源，但前提是前缀稳定 |
+| chunk size | `2048` | 4096 会让激活峰值翻倍过不了 KV 校验；2048 是 4090 甜点 |
+
+对比另一条路线（Qwen4-35B-A3B / llama.cpp）的命门是 `-ot per_layer_token_embd=CPU`（把 n-gram 表挪出显存）——两个模型踩的是不同一类的坑，别混用参数。
+
 ## 目录结构
 
 ```
@@ -44,7 +82,7 @@ docs/
 
 从 Mac 管新机一条命令（scp qwenctl.py 过去+目录校验）：`python3 scripts/qwenctl.py install`（0902 新增，自启钩子已废弃，install 只做部署）
 
-## 踩坑速查
+## 已知问题（踩坑速查）
 
 | 症状 | 原因 | 解法 |
 |------|------|------|
@@ -54,6 +92,13 @@ docs/
 | 4096 chunk 起不来 | 激活峰值翻倍过不了 KV 校验 | 2048 是 4090 甜点 |
 | 100K+ 断崖式变慢 | 注意力显存访问模式崩坏 | 滑窗控制在 100K 内 |
 | localhost 请求 502 | 系统代理劫持 | 空 opener 直连 |
+
+已知边界（还没解决的）：
+
+- **单发上限约 62K**：池有 200K，但一次灌超过 62K 会 OOM（KV_MEM 硬 pin）
+- **100K～131K 之间有性能悬崖**：全量重算从 2 秒掉到 74–130 秒，会话历史建议控在 100K 内
+- **消息条数 200 以上未压测**：prefix cache 能兜住，但首次冷启动成本会明显上升
+- **仅验证 4090 24G**：其他 24G 卡（3090/4090D）未实测，chunk 甜点可能要重调
 
 ## License
 
@@ -80,3 +125,7 @@ npm install -g engine7@latest
 engine7 init
 engine7 start
 ```
+
+---
+
+We built Engine7 — a self-hosted AI engine. https://engine7.ai
